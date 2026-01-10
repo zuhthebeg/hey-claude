@@ -10,30 +10,29 @@ import subprocess
 from typing import Dict, List, Optional
 from pathlib import Path
 
+from .repo_config import RepoConfig
+
 
 class CodeGenerator:
     """코드 생성 엔진 클래스"""
 
     def __init__(self,
-                 projects_root: str = "projects",
                  claude_model: str = "claude-sonnet-4-5",
-                 timeout: int = 120):
+                 timeout: int = 120,
+                 use_real_repos: bool = True):
         """
         초기화
 
         Args:
-            projects_root: 프로젝트 루트 디렉토리
             claude_model: 사용할 Claude 모델 (코드 생성은 Sonnet 권장)
             timeout: Claude CLI 타임아웃 (초)
+            use_real_repos: 실제 레포 경로 사용 여부 (False면 projects/ 사용)
         """
-        self.projects_root = Path(projects_root)
         self.claude_model = claude_model
         self.timeout = timeout
+        self.use_real_repos = use_real_repos
 
-        # 프로젝트 루트 디렉토리 생성
-        self.projects_root.mkdir(exist_ok=True)
-
-    def generate_app(self, spec: Dict) -> Dict:
+    def generate_app(self, spec: Dict, repo_path: Optional[Path] = None) -> Dict:
         """
         앱 코드 생성
 
@@ -46,20 +45,34 @@ class CodeGenerator:
                 "description": "포모도로 기법 타이머 앱",
                 "requirements": ["25분 작업 타이머", "5분 휴식 타이머", ...]
             }
+            repo_path: 레포지토리 경로 (None이면 자동 결정)
 
         Returns:
             생성 결과:
             {
                 "success": bool,
-                "project_path": "projects/tool.cocy.io/pomodoro-timer",
-                "files_created": ["index.html", "style.css", "app.js"],
+                "project_path": "path/to/app",
+                "files_created": ["index.html", "style.css", "app.js", "icon.svg"],
                 "message": "성공/실패 메시지"
             }
         """
         try:
-            # 프로젝트 경로 생성
-            site_dir = self.projects_root / spec["target_site"]
-            project_dir = site_dir / spec["app_name"]
+            # 프로젝트 경로 결정
+            if repo_path:
+                # 지정된 레포 경로 사용
+                project_dir = repo_path / spec["app_name"]
+            elif self.use_real_repos:
+                # 실제 레포 경로 사용
+                repo_path = RepoConfig.get_local_path(spec["target_site"])
+                if not repo_path:
+                    raise ValueError(f"알 수 없는 사이트: {spec['target_site']}")
+                project_dir = repo_path / spec["app_name"]
+            else:
+                # 테스트용 projects/ 경로 사용
+                projects_root = Path("projects")
+                projects_root.mkdir(exist_ok=True)
+                site_dir = projects_root / spec["target_site"]
+                project_dir = site_dir / spec["app_name"]
 
             # 디렉토리 생성
             project_dir.mkdir(parents=True, exist_ok=True)
@@ -80,6 +93,11 @@ class CodeGenerator:
             # README 생성
             self._create_readme(spec, project_dir)
             files_created.append("README.md")
+
+            # 아이콘 생성
+            if not (project_dir / "icon.svg").exists():
+                self._create_icon(spec, project_dir)
+                files_created.append("icon.svg")
 
             return {
                 "success": True,
@@ -328,6 +346,44 @@ python -m http.server 8000
 """
 
         (project_dir / "README.md").write_text(readme_content, encoding='utf-8')
+
+    def _create_icon(self, spec: Dict, project_dir: Path):
+        """
+        간단한 SVG 아이콘 생성
+
+        Args:
+            spec: 앱 사양
+            project_dir: 프로젝트 디렉토리
+        """
+        category = RepoConfig.get_category(spec['target_site'])
+
+        # 카테고리에 따라 다른 아이콘 색상
+        if category == "game":
+            color1 = "#667eea"
+            color2 = "#764ba2"
+            emoji = "🎮"
+        else:
+            color1 = "#f093fb"
+            color2 = "#f5576c"
+            emoji = "🛠️"
+
+        icon_content = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs>
+        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:{color1};stop-opacity:1" />
+            <stop offset="100%" style="stop-color:{color2};stop-opacity:1" />
+        </linearGradient>
+    </defs>
+
+    <!-- Background circle -->
+    <circle cx="50" cy="50" r="45" fill="url(#grad)"/>
+
+    <!-- App initial -->
+    <text x="50" y="65" font-family="Arial, sans-serif" font-size="48" font-weight="bold"
+          text-anchor="middle" fill="white">{spec['app_name'][0].upper()}</text>
+</svg>"""
+
+        (project_dir / "icon.svg").write_text(icon_content, encoding='utf-8')
 
 
 # 테스트 코드

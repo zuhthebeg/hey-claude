@@ -17,6 +17,9 @@ from flask_socketio import SocketIO, emit
 
 from core.command_parser import CommandParser, CommandType
 from core.code_generator import CodeGenerator
+from core.git_manager import GitManager
+from core.apps_manager import AppsManager
+from core.repo_config import RepoConfig
 
 
 # Flask 앱 초기화
@@ -201,36 +204,84 @@ def handle_command():
 
 def process_create_app(task_id: str, parsed: Dict):
     """
-    앱 생성 프로세스 (비동기)
+    앱 생성 프로세스 (비동기) - Phase 2 완전 자동화
 
     Args:
         task_id: 작업 ID
         parsed: 파싱된 명령
     """
     try:
-        # 2단계: 코드 생성
-        update_task_status(task_id, "generating", 30, f"{parsed['app_name']} 코드 생성 중...")
+        target_site = parsed['target_site']
+        app_name = parsed['app_name']
+        description = parsed['description']
 
-        result = code_generator.generate_app(parsed)
+        # 진행 상황 콜백
+        def progress_callback(message, progress):
+            update_task_status(task_id, "processing", progress, message)
+
+        # Git 관리자 초기화
+        git_manager = GitManager(progress_callback=progress_callback)
+
+        # 1단계: 레포 준비 (클론 or pull)
+        update_task_status(task_id, "preparing", 10, f"{target_site} 레포 준비 중...")
+        repo_path = git_manager.ensure_repo_ready(target_site)
+
+        # 2단계: 코드 생성
+        update_task_status(task_id, "generating", 30, f"{app_name} 코드 생성 중...")
+        result = code_generator.generate_app(parsed, repo_path=repo_path)
 
         if not result['success']:
             update_task_status(task_id, "failed", 0, result['message'])
             return
 
-        # 3단계: Git 커밋 (Phase 2에서 구현)
+        # 3단계: apps.json 업데이트
+        update_task_status(task_id, "updating", 50, "앱 목록 업데이트 중...")
+        apps_success = AppsManager.add_app_to_list(
+            repo_path,
+            app_name,
+            description,
+            target_site,
+            badge="NEW"
+        )
+
+        if not apps_success:
+            update_task_status(task_id, "failed", 0, "✗ apps.json 업데이트 실패")
+            return
+
+        # 4단계: Git 커밋 및 푸시
         update_task_status(task_id, "committing", 60, "Git 커밋 중...")
-        # TODO: Git 커밋 구현
 
-        # 4단계: 배포 (Phase 2에서 구현)
-        update_task_status(task_id, "deploying", 80, "배포 중...")
-        # TODO: 배포 구현
+        # 커밋할 파일 목록
+        files_to_commit = [
+            f"{app_name}/" + file for file in result['files_created']
+        ] + ["apps.json"]
 
-        # 완료
+        # 커밋 메시지 생성
+        category = RepoConfig.get_category(target_site)
+        commit_message = git_manager.generate_commit_message(
+            app_name,
+            description,
+            category
+        )
+
+        # Git 커밋 및 푸시
+        git_success = git_manager.commit_and_push(
+            repo_path,
+            files_to_commit,
+            commit_message
+        )
+
+        if not git_success:
+            update_task_status(task_id, "failed", 0, "✗ Git 푸시 실패")
+            return
+
+        # 5단계: 완료! (Cloudflare Pages 자동 배포 시작)
+        deploy_url = RepoConfig.get_deploy_url(target_site, app_name)
         update_task_status(
             task_id,
             "completed",
             100,
-            f"✓ {parsed['app_name']} 앱이 {result['project_path']}에 생성되었습니다!"
+            f"✓ 완료! 배포 URL: {deploy_url} (1-2분 후 접속 가능)"
         )
 
     except Exception as e:
