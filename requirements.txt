@@ -1,15 +1,21 @@
-# Speech Recognition
+# Speech Recognition (GPU accelerated)
 faster-whisper>=1.0.3
 
 # Wake Word Detection
 pvporcupine>=3.0.0
 
 # Text-to-Speech
-edge-tts>=6.1.10
+# edge-tts>=6.1.10  # Replaced with Supertonic-2
+onnxruntime-gpu>=1.19.0  # ONNX Runtime with CUDA support for Supertonic-2
+
+# PyTorch for GPU acceleration
+torch>=2.0.0
+torchaudio>=2.0.0
 
 # Audio Processing
 sounddevice>=0.4.6
 soundfile>=0.12.1
+librosa>=0.10.0  # For audio resampling
 
 # Keyboard Input
 pynput>=1.7.6
@@ -18,6 +24,7 @@ pynput>=1.7.6
 numpy>=1.24.0
 scipy>=1.11.0
 python-dotenv>=1.0.0
+requests>=2.31.0
 
 # Web Server (Phase 1)
 flask>=3.0.0

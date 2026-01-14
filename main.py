@@ -34,6 +34,7 @@ import json
 from datetime import datetime
 import pvporcupine
 import struct
+import requests
 
 
 # =============================================================================
@@ -55,17 +56,23 @@ class Config:
     # 디버그 설정
     DEBUG_WAKE_WORD = False  # Wake word 디버그 로그 출력 (문제 있을 때만 True)
 
-    # Whisper STT 설정
-    WHISPER_MODEL = "medium"  # tiny, base, small, medium, large - medium으로 정확도 향상
+    # Whisper STT 설정 (GTX 1650 Ti 4GB VRAM 최적화)
+    WHISPER_MODEL = "base"  # base 모델 (~1GB VRAM, 빠르고 정확)
     WHISPER_LANGUAGE = "ko"
-    WHISPER_COMPUTE_TYPE = "int8"  # CPU 최적화
+    WHISPER_DEVICE = "cuda"  # GPU 가속 (GTX 1650 Ti)
+    WHISPER_COMPUTE_TYPE = "float16"  # GPU 최적화 (FP16)
     WHISPER_VAD_FILTER = True  # VAD 필터 활성화 (노이즈 제거)
-    WHISPER_BEAM_SIZE = 10  # 빔 서치 크기 (높을수록 정확, 느림)
+    WHISPER_BEAM_SIZE = 5  # 빔 서치 크기 (GPU에서 5면 충분히 빠르고 정확)
 
     # TTS 설정
+    TTS_ENGINE = "auto"  # "supertonic" (GPU 가속), "edge" (온라인), "auto" (자동 선택)
+    TTS_DEVICE = "cuda"  # GPU 사용 (Supertonic-2용)
+    TTS_SPEAKER_ID = 0  # Supertonic-2 목소리 (0-4)
+    TTS_SPEED = 1.2  # 속도 (1.0 = 보통, 1.2 = 빠르게)
+
+    # Edge TTS 폴백 설정
     TTS_VOICE = "ko-KR-SunHiNeural"  # 한국어 여성 목소리 (자연스러움)
-    # TTS_VOICE = "ko-KR-InJoonNeural"  # 한국어 남성 목소리 (대안)
-    TTS_RATE = "+30%"  # 속도 조절 (-50% ~ +50%) - 빠르게 읽기
+    TTS_RATE = "+30%"  # 속도 조절 (-50% ~ +50%)
     TTS_VOLUME = "+0%"
     TTS_PITCH = "+0Hz"  # 음높이 조절
 
@@ -302,14 +309,14 @@ class SpeechToText:
     def __init__(self, config):
         self.config = config
         try:
-            print("Whisper 모델 로딩 중...")
+            print(f"Whisper 모델 로딩 중 (모델: {self.config.WHISPER_MODEL}, 디바이스: {self.config.WHISPER_DEVICE})...")
             self.model = WhisperModel(
                 self.config.WHISPER_MODEL,
-                device="cpu",
+                device=self.config.WHISPER_DEVICE,
                 compute_type=self.config.WHISPER_COMPUTE_TYPE,
                 download_root=str(self.config.MODELS_DIR)
             )
-            print("Whisper 모델 로딩 완료")
+            print(f"Whisper 모델 로딩 완료 ({self.config.WHISPER_DEVICE} 가속 활성화)")
         except Exception as e:
             print(f"\n[오류] Whisper 모델 로딩 실패: {e}")
             print("\n해결 방법:")
@@ -419,6 +426,66 @@ class ClaudeInterface:
             print(f"[경고] 사용자 프로필 로드 실패: {e}")
         return ""
 
+    def _send_to_central_server(self, command):
+        """중앙 서버로 명령 전달
+
+        Args:
+            command: 사용자 명령
+
+        Returns:
+            str: 음성 응답 텍스트
+        """
+        try:
+            print(f"\n[중앙 서버] 명령 전송: {command}")
+
+            # 중앙 서버로 POST 요청
+            response = requests.post(
+                "http://localhost:5000/api/command",
+                json={
+                    "command": command,
+                    "source": "voice"
+                },
+                timeout=10
+            )
+
+            if response.status_code != 200:
+                return "서버에 연결할 수 없어요. 서버가 실행 중인지 확인해주세요."
+
+            result = response.json()
+
+            if not result.get('success'):
+                error = result.get('error', '알 수 없는 오류')
+                return f"명령 처리 중 오류가 발생했어요. {error}"
+
+            task_id = result.get('task_id')
+            command_type = result.get('command_type')
+            app_name = result.get('parsed_command', {}).get('app_name', '')
+
+            print(f"[중앙 서버] 작업 ID: {task_id}")
+            print(f"[중앙 서버] 명령 타입: {command_type}")
+
+            # 명령 타입에 따른 응답
+            if command_type == "CREATE_APP":
+                return f"{app_name} 앱 생성을 시작했어요. 백그라운드에서 자동으로 처리됩니다. 완료되면 tool.cocy.io나 game.cocy.io에서 확인할 수 있어요."
+
+            elif command_type == "MODIFY_APP":
+                return f"{app_name} 앱 수정을 시작했어요. 잠시만 기다려주세요."
+
+            elif command_type == "QUERY":
+                # 일반 질문은 Claude CLI로 처리하도록 반환
+                return None  # None을 반환하면 기존 로직으로 처리
+
+            else:
+                return "명령을 이해했어요. 처리 중입니다."
+
+        except requests.exceptions.ConnectionError:
+            return "중앙 서버에 연결할 수 없어요. 서버를 먼저 실행해주세요."
+        except requests.exceptions.Timeout:
+            return "서버 응답 시간이 초과되었어요."
+        except Exception as e:
+            print(f"[오류] 중앙 서버 통신 오류: {e}")
+            return "서버 통신 중 오류가 발생했어요."
+
     def query(self, prompt):
         """Claude에 질문하고 응답 받기
 
@@ -433,6 +500,20 @@ class ClaudeInterface:
             stop_words = ["그만", "종료", "stop", "스톱", "끝", "멈춰"]
             if any(word in prompt.lower() for word in stop_words):
                 return "알겠어요. 다시 필요하면 불러주세요."
+
+            # 앱 생성/수정 명령 체크 → 중앙 서버로 전달
+            prompt_lower = prompt.lower()
+            app_keywords = ["만들어", "추가", "생성", "수정", "배포", "삭제"]
+            site_keywords = ["tool.cocy.io", "툴", "game.cocy.io", "게임"]
+
+            if any(keyword in prompt_lower for keyword in app_keywords) and \
+               any(site in prompt_lower for site in site_keywords):
+                # 중앙 서버로 명령 전달
+                server_response = self._send_to_central_server(prompt)
+                # None이 아니면 (일반 질문이 아니면) 서버 응답 반환
+                if server_response is not None:
+                    return server_response
+                # None이면 아래 일반 Claude CLI 로직으로 계속 진행
 
             # 시스템 프롬프트 구성
             system_prompt = f"""당신은 음성 기반 AI 스피커입니다. Siri, Alexa, Google Assistant처럼 동작하세요.
@@ -555,14 +636,42 @@ class ClaudeInterface:
 # =============================================================================
 
 class TextToSpeech:
-    """텍스트를 음성으로 변환하는 클래스"""
+    """텍스트를 음성으로 변환하는 클래스 (Supertonic-2 GPU 가속 + edge-tts 폴백)"""
 
     def __init__(self, config):
         self.config = config
         self.config.TEMP_DIR.mkdir(exist_ok=True)
+        self.engine = None
+        self.supertonic_tts = None
 
-    async def _synthesize(self, text, output_file):
-        """비동기로 TTS 실행 (내부 메서드)"""
+        # TTS 엔진 초기화
+        self._initialize_engine()
+
+    def _initialize_engine(self):
+        """TTS 엔진 초기화 (Supertonic-2 우선, edge-tts 폴백)"""
+        if self.config.TTS_ENGINE in ["supertonic", "auto"]:
+            try:
+                # Supertonic-2 TTS 시도
+                from supertonic_tts import SupertonicTTS
+                print("Supertonic-2 TTS 로딩 중...")
+                self.supertonic_tts = SupertonicTTS(
+                    model_dir="./models/supertonic-2",
+                    device=self.config.TTS_DEVICE
+                )
+                self.engine = "supertonic"
+                print(f"✓ Supertonic-2 TTS 사용 ({self.config.TTS_DEVICE} 가속)")
+                return
+            except Exception as e:
+                print(f"[경고] Supertonic-2 로딩 실패: {e}")
+                if self.config.TTS_ENGINE == "supertonic":
+                    print("edge-tts로 폴백합니다...")
+
+        # Edge TTS 폴백
+        print("Edge TTS 사용 (온라인)")
+        self.engine = "edge"
+
+    async def _synthesize_edge(self, text, output_file):
+        """Edge TTS로 음성 합성"""
         try:
             communicate = edge_tts.Communicate(
                 text,
@@ -573,7 +682,20 @@ class TextToSpeech:
             )
             await communicate.save(str(output_file))
         except Exception as e:
-            print(f"[오류] TTS 합성 실패: {e}")
+            print(f"[오류] Edge TTS 합성 실패: {e}")
+            raise
+
+    def _synthesize_supertonic(self, text, output_file):
+        """Supertonic-2로 음성 합성"""
+        try:
+            self.supertonic_tts.speak(
+                text,
+                output_file=str(output_file),
+                speaker_id=self.config.TTS_SPEAKER_ID,
+                speed=self.config.TTS_SPEED
+            )
+        except Exception as e:
+            print(f"[오류] Supertonic-2 합성 실패: {e}")
             raise
 
     def speak(self, text):
@@ -586,9 +708,16 @@ class TextToSpeech:
             Path or None: 생성된 오디오 파일 경로 (실패 시 None)
         """
         try:
-            output_file = self.config.TEMP_DIR / "response.mp3"
-            asyncio.run(self._synthesize(text, output_file))
+            # 파일 확장자: Supertonic은 .wav, Edge는 .mp3
+            if self.engine == "supertonic":
+                output_file = self.config.TEMP_DIR / "response.wav"
+                self._synthesize_supertonic(text, output_file)
+            else:
+                output_file = self.config.TEMP_DIR / "response.mp3"
+                asyncio.run(self._synthesize_edge(text, output_file))
+
             return output_file
+
         except Exception as e:
             print("[경고] TTS 실패. 텍스트로 표시합니다.")
             print(f"Claude: {text}")
