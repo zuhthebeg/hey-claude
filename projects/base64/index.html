@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Base64 인코더/디코더 - 텍스트와 파일을 Base64로 인코딩하거나 디코딩하세요">
+    <title>Base64 인코더/디코더 - tool.cocy.io</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Base64 인코더/디코더</h1>
+            <p class="subtitle">텍스트와 파일을 Base64로 변환하세요</p>
+        </header>
+
+        <main>
+            <!-- 모드 선택 -->
+            <div class="mode-selector" role="tablist">
+                <button class="mode-btn active" data-mode="text" role="tab" aria-selected="true" aria-controls="text-panel">
+                    텍스트
+                </button>
+                <button class="mode-btn" data-mode="file" role="tab" aria-selected="false" aria-controls="file-panel">
+                    파일
+                </button>
+            </div>
+
+            <!-- 텍스트 모드 -->
+            <div id="text-panel" class="panel active" role="tabpanel" aria-labelledby="text-mode">
+                <div class="input-group">
+                    <label for="input-text">입력</label>
+                    <textarea
+                        id="input-text"
+                        placeholder="인코딩할 텍스트를 입력하세요..."
+                        aria-label="입력 텍스트"
+                        rows="8"
+                    ></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" id="encode-btn" aria-label="텍스트 인코딩">
+                        ⬇️ 인코딩
+                    </button>
+                    <button class="btn btn-secondary" id="decode-btn" aria-label="텍스트 디코딩">
+                        ⬆️ 디코딩
+                    </button>
+                    <button class="btn btn-clear" id="clear-btn" aria-label="입력 초기화">
+                        🗑️ 초기화
+                    </button>
+                </div>
+
+                <div class="input-group">
+                    <label for="output-text">
+                        결과
+                        <button class="btn-copy" id="copy-btn" aria-label="결과 복사" title="복사">
+                            📋
+                        </button>
+                    </label>
+                    <textarea
+                        id="output-text"
+                        placeholder="결과가 여기에 표시됩니다..."
+                        aria-label="출력 텍스트"
+                        rows="8"
+                        readonly
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- 파일 모드 -->
+            <div id="file-panel" class="panel" role="tabpanel" aria-labelledby="file-mode" hidden>
+                <div class="file-input-wrapper">
+                    <input
+                        type="file"
+                        id="file-input"
+                        aria-label="파일 선택"
+                        accept="*/*"
+                    >
+                    <label for="file-input" class="file-label">
+                        📁 파일 선택 또는 드래그 앤 드롭
+                    </label>
+                    <p class="file-name" id="file-name"></p>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" id="encode-file-btn" aria-label="파일 인코딩" disabled>
+                        ⬇️ 인코딩
+                    </button>
+                    <button class="btn btn-secondary" id="decode-file-btn" aria-label="Base64 디코딩" disabled>
+                        ⬆️ 디코딩
+                    </button>
+                </div>
+
+                <div class="input-group">
+                    <label for="file-output">
+                        결과
+                        <button class="btn-copy" id="copy-file-btn" aria-label="결과 복사" title="복사">
+                            📋
+                        </button>
+                        <button class="btn-download" id="download-btn" aria-label="다운로드" title="다운로드" style="display: none;">
+                            💾
+                        </button>
+                    </label>
+                    <textarea
+                        id="file-output"
+                        placeholder="결과가 여기에 표시됩니다..."
+                        aria-label="파일 처리 결과"
+                        rows="10"
+                        readonly
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- 알림 메시지 -->
+            <div class="alert" id="alert" role="alert" aria-live="polite"></div>
+        </main>
+
+        <footer>
+            <div class="info-box">
+                <h3>💡 사용법</h3>
+                <ul>
+                    <li><strong>인코딩:</strong> 일반 텍스트나 파일을 Base64로 변환</li>
+                    <li><strong>디코딩:</strong> Base64 문자열을 원본으로 복원</li>
+                    <li><strong>파일 모드:</strong> 이미지, PDF 등 모든 파일 지원</li>
+                    <li><strong>단축키:</strong> Ctrl+Enter (인코딩), Ctrl+Shift+Enter (디코딩)</li>
+                </ul>
+            </div>
+
+            <button class="theme-toggle" id="theme-toggle" aria-label="다크모드 토글" title="다크모드 전환">
+                🌙
+            </button>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

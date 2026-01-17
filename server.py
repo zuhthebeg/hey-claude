@@ -5,11 +5,21 @@ Hey Claude - 중앙 처리 서버
 """
 
 import os
+import sys
+import io
 import json
 import asyncio
+import threading
 from datetime import datetime
 from typing import Dict, Optional
 from pathlib import Path
+
+# Windows 콘솔 UTF-8 설정
+if sys.platform == 'win32':
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    if isinstance(sys.stderr, io.TextIOWrapper):
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -140,12 +150,13 @@ def handle_command():
             })
 
         elif command_type == "CREATE_APP":
-            # 앱 생성 → 비동기 처리
-            socketio.start_background_task(
-                process_create_app,
-                task_id,
-                parsed
+            # 앱 생성 → 비동기 처리 (threading 사용)
+            thread = threading.Thread(
+                target=process_create_app,
+                args=(task_id, parsed),
+                daemon=True
             )
+            thread.start()
 
             return jsonify({
                 "success": True,

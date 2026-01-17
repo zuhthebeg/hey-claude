@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="1부터 100까지의 숫자를 맞춰보세요!">
+  <title>숫자 맞추기 게임 | Number Guess</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 숫자 맞추기</h1>
+      <p class="subtitle">1부터 100까지의 숫자를 맞춰보세요!</p>
+    </header>
+
+    <main>
+      <div class="game-info">
+        <div class="info-card">
+          <span class="label">남은 시도</span>
+          <span class="value" id="attempts">10</span>
+        </div>
+        <div class="info-card">
+          <span class="label">최고 기록</span>
+          <span class="value" id="best-score">-</span>
+        </div>
+      </div>
+
+      <div class="game-area">
+        <div class="hint-box" id="hint-box" aria-live="polite">
+          게임을 시작하세요!
+        </div>
+
+        <div class="input-group">
+          <input
+            type="number"
+            id="guess-input"
+            min="1"
+            max="100"
+            placeholder="1-100"
+            aria-label="숫자 입력"
+            autocomplete="off"
+          >
+          <button id="guess-btn" class="btn btn-primary" aria-label="숫자 제출">
+            확인
+          </button>
+        </div>
+
+        <div class="history" id="history">
+          <h3>시도 기록</h3>
+          <div class="history-list" id="history-list"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="new-game-btn" class="btn btn-secondary">
+          🔄 새 게임
+        </button>
+        <button id="theme-toggle" class="btn btn-icon" aria-label="다크모드 전환">
+          🌙
+        </button>
+      </div>
+    </main>
+
+    <footer>
+      <p>Made with ❤️ for game.cocy.io</p>
+    </footer>
+  </div>
+
+  <div class="modal" id="win-modal" role="dialog" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-content">
+      <h2 id="modal-title">🎉 축하합니다!</h2>
+      <p id="modal-message"></p>
+      <button id="modal-close-btn" class="btn btn-primary">새 게임 시작</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

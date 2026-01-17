@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CIDR 표기법 서브넷 계산기 - IP 주소 범위, 서브넷 마스크, 호스트 수 계산">
+    <title>CIDR 서브넷 계산기 - tool.cocy.io</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌐 CIDR 서브넷 계산기</h1>
+            <p class="subtitle">IP 주소와 CIDR 표기법으로 서브넷 정보를 계산합니다</p>
+        </header>
+
+        <main>
+            <!-- 입력 섹션 -->
+            <section class="input-section card">
+                <h2>입력</h2>
+                <div class="input-group">
+                    <label for="cidr-input">CIDR 표기법</label>
+                    <input
+                        type="text"
+                        id="cidr-input"
+                        placeholder="예: 192.168.1.0/24"
+                        aria-describedby="cidr-help"
+                        autocomplete="off"
+                    >
+                    <small id="cidr-help">형식: IP주소/프리픽스 (예: 192.168.1.0/24)</small>
+                </div>
+                <button id="calculate-btn" class="btn-primary">계산하기</button>
+            </section>
+
+            <!-- 결과 섹션 -->
+            <section id="result-section" class="result-section" aria-live="polite">
+                <!-- 기본 정보 -->
+                <div class="card">
+                    <h2>기본 정보</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">IP 주소</span>
+                            <span class="info-value" id="ip-address">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">네트워크 클래스</span>
+                            <span class="info-value" id="network-class">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">CIDR 표기법</span>
+                            <span class="info-value" id="cidr-notation">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">서브넷 마스크</span>
+                            <span class="info-value" id="subnet-mask">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 네트워크 정보 -->
+                <div class="card">
+                    <h2>네트워크 정보</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">네트워크 주소</span>
+                            <span class="info-value" id="network-address">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">브로드캐스트 주소</span>
+                            <span class="info-value" id="broadcast-address">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">첫 번째 호스트</span>
+                            <span class="info-value" id="first-host">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">마지막 호스트</span>
+                            <span class="info-value" id="last-host">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 호스트 정보 -->
+                <div class="card">
+                    <h2>호스트 정보</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">총 호스트 수</span>
+                            <span class="info-value" id="total-hosts">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">사용 가능 호스트 수</span>
+                            <span class="info-value" id="usable-hosts">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">와일드카드 마스크</span>
+                            <span class="info-value" id="wildcard-mask">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">바이너리 서브넷 마스크</span>
+                            <span class="info-value binary" id="binary-mask">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- IP 범위 표 -->
+                <div class="card">
+                    <h2>IP 범위</h2>
+                    <div class="table-wrapper">
+                        <table id="ip-range-table">
+                            <thead>
+                                <tr>
+                                    <th>유형</th>
+                                    <th>IP 주소</th>
+                                    <th>바이너리</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>네트워크</td>
+                                    <td id="table-network">-</td>
+                                    <td class="binary" id="table-network-binary">-</td>
+                                </tr>
+                                <tr>
+                                    <td>첫 호스트</td>
+                                    <td id="table-first">-</td>
+                                    <td class="binary" id="table-first-binary">-</td>
+                                </tr>
+                                <tr>
+                                    <td>마지막 호스트</td>
+                                    <td id="table-last">-</td>
+                                    <td class="binary" id="table-last-binary">-</td>
+                                </tr>
+                                <tr>
+                                    <td>브로드캐스트</td>
+                                    <td id="table-broadcast">-</td>
+                                    <td class="binary" id="table-broadcast-binary">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 오류 메시지 -->
+            <div id="error-message" class="error-message" role="alert" aria-live="assertive"></div>
+        </main>
+
+        <footer>
+            <p>
+                <button id="theme-toggle" class="theme-toggle" aria-label="다크모드 전환">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </p>
+            <p class="footer-text">CIDR 서브넷 계산기 | <a href="https://tool.cocy.io">tool.cocy.io</a></p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="간단한 숫자 맞추기 게임 - 1부터 100까지의 숫자를 맞춰보세요!">
+  <title>숫자 맞추기 게임</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 숫자 맞추기 게임</h1>
+      <button id="theme-toggle" class="theme-toggle" aria-label="다크모드 전환">
+        <span class="icon">🌙</span>
+      </button>
+    </header>
+
+    <main>
+      <div class="game-card">
+        <div class="game-info">
+          <p class="instruction">1부터 100 사이의 숫자를 맞춰보세요!</p>
+          <div class="stats">
+            <div class="stat-item">
+              <span class="stat-label">시도 횟수</span>
+              <span class="stat-value" id="attempts">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">최고 기록</span>
+              <span class="stat-value" id="best-score">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint-area" id="hint-area" aria-live="polite">
+          <p class="hint-text">숫자를 입력하고 확인 버튼을 눌러주세요</p>
+        </div>
+
+        <div class="input-section">
+          <input
+            type="number"
+            id="guess-input"
+            class="guess-input"
+            placeholder="숫자 입력"
+            min="1"
+            max="100"
+            aria-label="추측할 숫자 입력"
+          >
+          <button id="submit-btn" class="btn btn-primary">
+            확인
+          </button>
+        </div>
+
+        <div class="history-section">
+          <h2 class="history-title">시도 기록</h2>
+          <div id="history-list" class="history-list">
+            <p class="empty-message">아직 시도한 기록이 없습니다</p>
+          </div>
+        </div>
+
+        <button id="restart-btn" class="btn btn-secondary">
+          새 게임 시작
+        </button>
+      </div>
+
+      <div class="modal" id="win-modal" role="dialog" aria-labelledby="modal-title" aria-modal="true">
+        <div class="modal-content">
+          <h2 id="modal-title">🎉 축하합니다!</h2>
+          <p class="modal-message" id="modal-message"></p>
+          <button id="modal-close" class="btn btn-primary">
+            새 게임 시작
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <p>Powered by <a href="https://cocy.io" target="_blank" rel="noopener">cocy.io</a></p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

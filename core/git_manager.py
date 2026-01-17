@@ -5,12 +5,21 @@ Git 관리자
 """
 
 import os
+import sys
 import subprocess
 from pathlib import Path
 from typing import Optional, List, Callable
 from datetime import datetime
 
 from .repo_config import RepoConfig
+
+# Windows 콘솔 UTF-8 설정
+if sys.platform == 'win32':
+    import io
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    if isinstance(sys.stderr, io.TextIOWrapper):
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 
 class GitManager:

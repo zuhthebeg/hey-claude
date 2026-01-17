@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Base64 인코더/디코더 - 텍스트와 파일을 Base64로 변환">
+    <title>Base64 Encoder/Decoder - tool.cocy.io</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Base64 Encoder/Decoder</h1>
+            <p class="subtitle">텍스트와 파일을 Base64로 인코딩/디코딩</p>
+            <button id="themeToggle" class="theme-toggle" aria-label="다크모드 토글">
+                <span class="icon">🌙</span>
+            </button>
+        </header>
+
+        <main>
+            <div class="tabs">
+                <button class="tab active" data-tab="text" role="tab" aria-selected="true">
+                    📝 텍스트
+                </button>
+                <button class="tab" data-tab="file" role="tab" aria-selected="false">
+                    📁 파일
+                </button>
+            </div>
+
+            <!-- 텍스트 모드 -->
+            <section id="textMode" class="tab-content active" role="tabpanel">
+                <div class="converter-section">
+                    <div class="input-group">
+                        <label for="plainText">
+                            <span class="label-text">일반 텍스트</span>
+                            <span class="char-count" id="plainCount">0 characters</span>
+                        </label>
+                        <textarea
+                            id="plainText"
+                            placeholder="여기에 텍스트를 입력하세요..."
+                            aria-describedby="plainCount"
+                            spellcheck="false"
+                        ></textarea>
+                        <div class="button-group">
+                            <button id="encodeBtn" class="btn btn-primary">
+                                <span>⬇️ Encode</span>
+                            </button>
+                            <button id="clearPlain" class="btn btn-secondary" aria-label="텍스트 지우기">
+                                🗑️
+                            </button>
+                            <button id="copyPlain" class="btn btn-secondary" aria-label="텍스트 복사">
+                                📋
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="divider">
+                        <button id="swapBtn" class="swap-btn" aria-label="입력 교환">
+                            ⇅
+                        </button>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="base64Text">
+                            <span class="label-text">Base64</span>
+                            <span class="char-count" id="base64Count">0 characters</span>
+                        </label>
+                        <textarea
+                            id="base64Text"
+                            placeholder="Base64로 인코딩된 텍스트..."
+                            aria-describedby="base64Count"
+                            spellcheck="false"
+                        ></textarea>
+                        <div class="button-group">
+                            <button id="decodeBtn" class="btn btn-primary">
+                                <span>⬆️ Decode</span>
+                            </button>
+                            <button id="clearBase64" class="btn btn-secondary" aria-label="Base64 지우기">
+                                🗑️
+                            </button>
+                            <button id="copyBase64" class="btn btn-secondary" aria-label="Base64 복사">
+                                📋
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="notification" class="notification" role="alert" aria-live="polite"></div>
+            </section>
+
+            <!-- 파일 모드 -->
+            <section id="fileMode" class="tab-content" role="tabpanel" hidden>
+                <div class="file-section">
+                    <div class="file-upload-area" id="dropZone">
+                        <input
+                            type="file"
+                            id="fileInput"
+                            accept="*/*"
+                            aria-label="파일 선택"
+                            hidden
+                        >
+                        <label for="fileInput" class="file-label">
+                            <span class="file-icon">📁</span>
+                            <span class="file-text">파일 선택 또는 드래그 앤 드롭</span>
+                            <span class="file-subtext">모든 파일 형식 지원 (최대 10MB)</span>
+                        </label>
+                    </div>
+
+                    <div id="fileInfo" class="file-info" hidden>
+                        <div class="file-details">
+                            <span class="file-icon-small">📄</span>
+                            <div class="file-text-info">
+                                <span class="file-name"></span>
+                                <span class="file-size"></span>
+                            </div>
+                        </div>
+                        <button id="removeFileBtn" class="btn-icon" aria-label="파일 제거">✕</button>
+                    </div>
+
+                    <div class="file-actions">
+                        <button id="encodeFileBtn" class="btn btn-primary" disabled>
+                            ⬇️ 파일 인코딩
+                        </button>
+                        <button id="decodeFileBtn" class="btn btn-secondary">
+                            ⬆️ Base64 디코딩
+                        </button>
+                    </div>
+
+                    <div class="input-group" id="fileOutputGroup" hidden>
+                        <label for="fileOutput">
+                            <span class="label-text">Base64 출력</span>
+                            <span class="char-count" id="fileOutputCount">0 characters</span>
+                        </label>
+                        <textarea
+                            id="fileOutput"
+                            placeholder="Base64 인코딩 결과..."
+                            rows="12"
+                            readonly
+                            aria-label="파일 Base64 출력"
+                        ></textarea>
+                        <div class="button-group">
+                            <button id="copyFileOutput" class="btn btn-primary">
+                                📋 복사
+                            </button>
+                            <button id="downloadFileOutput" class="btn btn-secondary">
+                                💾 텍스트 다운로드
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="fileNotification" class="notification" role="alert" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section class="info-section">
+                <h2>📖 사용 방법</h2>
+                <ul>
+                    <li><strong>텍스트 인코딩:</strong> 일반 텍스트 입력 후 "Encode" 클릭</li>
+                    <li><strong>텍스트 디코딩:</strong> Base64 텍스트 입력 후 "Decode" 클릭</li>
+                    <li><strong>파일 인코딩:</strong> 파일 탭에서 파일 선택 후 "파일 인코딩" 클릭</li>
+                    <li><strong>자동 변환:</strong> 텍스트 입력 시 실시간 자동 변환</li>
+                    <li><strong>키보드 단축키:</strong> Ctrl+Enter로 인코딩/디코딩 실행</li>
+                </ul>
+
+                <h2>ℹ️ Base64란?</h2>
+                <p class="info-text">
+                    Base64는 바이너리 데이터를 ASCII 문자열로 인코딩하는 방식입니다.
+                    이메일 첨부파일, 데이터 URL, API 통신 등에서 바이너리 데이터를
+                    안전하게 전송할 때 사용됩니다.
+                </p>
+            </section>
+        </main>
+
+        <footer>
+            <p>© 2026 tool.cocy.io | <a href="https://cocy.io" target="_blank" rel="noopener">cocy.io</a></p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

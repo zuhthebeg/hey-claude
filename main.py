@@ -59,13 +59,13 @@ class Config:
     # Whisper STT 설정 (GTX 1650 Ti 4GB VRAM 최적화)
     WHISPER_MODEL = "base"  # base 모델 (~1GB VRAM, 빠르고 정확)
     WHISPER_LANGUAGE = "ko"
-    WHISPER_DEVICE = "cuda"  # GPU 가속 (GTX 1650 Ti)
-    WHISPER_COMPUTE_TYPE = "float16"  # GPU 최적화 (FP16)
+    WHISPER_DEVICE = "cpu"  # GPU 가속 (GTX 1650 Ti) - cuBLAS 이슈로 임시 CPU
+    WHISPER_COMPUTE_TYPE = "int8"  # GPU 최적화 (FP16) - CPU용 int8
     WHISPER_VAD_FILTER = True  # VAD 필터 활성화 (노이즈 제거)
     WHISPER_BEAM_SIZE = 5  # 빔 서치 크기 (GPU에서 5면 충분히 빠르고 정확)
 
     # TTS 설정
-    TTS_ENGINE = "auto"  # "supertonic" (GPU 가속), "edge" (온라인), "auto" (자동 선택)
+    TTS_ENGINE = "edge"  # "supertonic" (GPU 가속), "edge" (온라인), "auto" (자동 선택)
     TTS_DEVICE = "cuda"  # GPU 사용 (Supertonic-2용)
     TTS_SPEAKER_ID = 0  # Supertonic-2 목소리 (0-4)
     TTS_SPEED = 1.2  # 속도 (1.0 = 보통, 1.2 = 빠르게)

@@ -18,7 +18,7 @@ class CodeGenerator:
 
     def __init__(self,
                  claude_model: str = "claude-sonnet-4-5",
-                 timeout: int = 120,
+                 timeout: int = 180,
                  use_real_repos: bool = True):
         """
         초기화

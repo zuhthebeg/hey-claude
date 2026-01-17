@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="간단한 숫자 맞추기 게임 - 1부터 100까지의 숫자를 맞춰보세요!">
+    <title>숫자 맞추기 게임</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 숫자 맞추기</h1>
+            <p class="subtitle">1부터 100까지의 숫자를 맞춰보세요!</p>
+        </header>
+
+        <main>
+            <div class="game-info" aria-live="polite">
+                <div class="info-item">
+                    <span class="label">시도 횟수</span>
+                    <span class="value" id="attempts">0</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">최고 기록</span>
+                    <span class="value" id="bestScore">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">힌트 범위</span>
+                    <span class="value" id="range">1 ~ 100</span>
+                </div>
+            </div>
+
+            <div class="game-board">
+                <div class="message-box" role="status" aria-live="assertive">
+                    <p id="message">숫자를 입력하고 추측 버튼을 눌러보세요!</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="guessInput" class="sr-only">숫자 입력</label>
+                    <input
+                        type="number"
+                        id="guessInput"
+                        min="1"
+                        max="100"
+                        placeholder="1 ~ 100"
+                        aria-describedby="message"
+                        autocomplete="off"
+                    >
+                    <button id="guessBtn" class="btn btn-primary">추측</button>
+                </div>
+
+                <div class="history" id="history" aria-label="추측 기록">
+                    <h3>추측 기록</h3>
+                    <div class="history-items" id="historyItems"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="newGameBtn" class="btn btn-secondary">새 게임</button>
+                <button id="themeToggle" class="btn btn-icon" aria-label="다크모드 전환">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </div>
+        </main>
+
+        <footer>
+            <p>키보드 단축키: Enter (추측) • N (새 게임)</p>
+        </footer>
+    </div>
+
+    <div class="modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <h2 id="modalTitle">🎉 정답입니다!</h2>
+            <p id="modalMessage"></p>
+            <button class="btn btn-primary" id="playAgainBtn">다시 하기</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

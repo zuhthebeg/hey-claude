@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR 코드 생성/스캔 - tool.cocy.io</title>
+    <meta name="description" content="QR 코드를 생성하고 스캔할 수 있는 무료 온라인 도구">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>QR 코드 생성/스캔</h1>
+            <button id="themeToggle" class="theme-toggle" aria-label="다크모드 전환">
+                <span class="icon-moon">🌙</span>
+                <span class="icon-sun">☀️</span>
+            </button>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="generate" aria-selected="true">
+                생성
+            </button>
+            <button class="tab-btn" data-tab="scan" aria-selected="false">
+                스캔
+            </button>
+        </div>
+
+        <main>
+            <!-- QR 생성 탭 -->
+            <section id="generateTab" class="tab-content active" role="tabpanel" aria-labelledby="generate">
+                <div class="input-group">
+                    <label for="textInput">텍스트 또는 URL 입력</label>
+                    <textarea
+                        id="textInput"
+                        placeholder="예: https://cocy.io 또는 텍스트 입력"
+                        rows="4"
+                        aria-describedby="inputHelp"
+                    ></textarea>
+                    <small id="inputHelp">URL, 텍스트, 연락처 정보 등을 입력하세요</small>
+                </div>
+
+                <div class="options-group">
+                    <div class="option">
+                        <label for="sizeSelect">크기</label>
+                        <select id="sizeSelect">
+                            <option value="200">작음 (200x200)</option>
+                            <option value="300" selected>중간 (300x300)</option>
+                            <option value="400">큰 (400x400)</option>
+                            <option value="600">매우 큰 (600x600)</option>
+                        </select>
+                    </div>
+
+                    <div class="option">
+                        <label for="colorPicker">색상</label>
+                        <input type="color" id="colorPicker" value="#000000">
+                    </div>
+
+                    <div class="option">
+                        <label for="bgColorPicker">배경색</label>
+                        <input type="color" id="bgColorPicker" value="#ffffff">
+                    </div>
+                </div>
+
+                <button id="generateBtn" class="btn btn-primary">QR 코드 생성</button>
+
+                <div id="qrResult" class="qr-result" aria-live="polite" style="display: none;">
+                    <canvas id="qrCanvas"></canvas>
+                    <div class="result-actions">
+                        <button id="downloadBtn" class="btn btn-secondary">다운로드 (PNG)</button>
+                        <button id="copySvgBtn" class="btn btn-secondary">SVG 복사</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- QR 스캔 탭 -->
+            <section id="scanTab" class="tab-content" role="tabpanel" aria-labelledby="scan" style="display: none;">
+                <div class="scan-methods">
+                    <div class="method-card">
+                        <h3>카메라로 스캔</h3>
+                        <video id="video" autoplay playsinline></video>
+                        <canvas id="scanCanvas" style="display: none;"></canvas>
+                        <button id="startScanBtn" class="btn btn-primary">스캔 시작</button>
+                        <button id="stopScanBtn" class="btn btn-secondary" style="display: none;">스캔 중지</button>
+                    </div>
+
+                    <div class="method-card">
+                        <h3>이미지 파일 업로드</h3>
+                        <div class="upload-area" id="uploadArea">
+                            <input type="file" id="fileInput" accept="image/*" aria-label="QR 코드 이미지 선택">
+                            <label for="fileInput">
+                                <span class="upload-icon">📁</span>
+                                <span>클릭하여 이미지 선택</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="scanResult" class="scan-result" aria-live="polite" style="display: none;">
+                    <h3>스캔 결과</h3>
+                    <div class="result-content">
+                        <p id="scanText"></p>
+                        <button id="copyResultBtn" class="btn btn-secondary">복사</button>
+                        <a id="openLinkBtn" class="btn btn-primary" style="display: none;" target="_blank" rel="noopener noreferrer">링크 열기</a>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>QR 코드 생성/스캔 도구 | <a href="https://tool.cocy.io">tool.cocy.io</a></p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

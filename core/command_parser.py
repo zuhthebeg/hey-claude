@@ -201,11 +201,88 @@ class CommandParser:
 
         return True
 
+    def _translate_to_kebab_case(self, korean_name: str) -> str:
+        """
+        한글 앱 이름을 영문 kebab-case로 변환
+
+        Args:
+            korean_name: 한글 앱 이름
+
+        Returns:
+            영문 kebab-case 이름
+        """
+        import re
+
+        # 1단계: 불필요한 수식어 제거
+        normalized = korean_name.lower().strip()
+        modifiers_to_remove = [
+            "간단한", "멋진", "재미있는", "쉬운", "어려운", "새로운",
+            "게임", "앱", "프로그램", "도구", "툴"
+        ]
+        for modifier in modifiers_to_remove:
+            normalized = normalized.replace(modifier, "").strip()
+
+        # 2단계: 자주 사용되는 매핑
+        keyword_mappings = {
+            # 게임
+            "숫자 맞추기": "number-guess",
+            "숫자맞추기": "number-guess",
+            "틱택토": "tic-tac-toe",
+            "가위바위보": "rock-paper-scissors",
+            "2048": "2048",
+            "테트리스": "tetris",
+            "뱀": "snake",
+            "퐁": "pong",
+
+            # 도구
+            "qr 코드": "qr",
+            "qr코드": "qr",
+            "qr": "qr",
+            "색상": "color",
+            "색상 코드": "color",
+            "컬러": "color",
+            "계산기": "calculator",
+            "변환기": "converter",
+            "인코더": "encoder",
+            "디코더": "decoder",
+            "base64": "base64",
+            "메모": "memo",
+            "타이머": "timer",
+            "스톱워치": "stopwatch",
+            "todo": "todo",
+            "할일": "todo",
+            "시계": "clock",
+            "날씨": "weather"
+        }
+
+        # 정확한 매칭
+        if normalized in keyword_mappings:
+            result = keyword_mappings[normalized]
+            print(f"[앱 이름 변환] {korean_name} → {result} (매핑)")
+            return result
+
+        # 3단계: 키워드 포함 검사
+        for keyword, english in keyword_mappings.items():
+            if keyword in normalized:
+                print(f"[앱 이름 변환] {korean_name} → {english} (키워드: {keyword})")
+                return english
+
+        # 4단계: 영문/숫자만 추출 (폴백)
+        name = re.sub(r'[^a-z0-9-]', '', normalized.replace(' ', '-'))
+        name = name.strip('-')
+        name = re.sub(r'-+', '-', name)
+
+        result = name if name else "new-app"
+        print(f"[앱 이름 변환] {korean_name} → {result} (폴백)")
+        return result
+
     def _fallback_parse(self, text: str) -> Dict:
         """
-        폴백 파서 (간단한 규칙 기반)
+        폴백 파서 (빠른 규칙 기반 + Claude 앱 이름 변환)
 
-        Claude CLI 실패 시 사용하는 간단한 파서
+        메인 Claude CLI 실패 시 사용하는 간단한 파서
+        - 사이트/타입 감지: 정규식 (빠름)
+        - 앱 이름 변환: Claude (한글 → 영문)
 
         Args:
             text: 사용자 명령 텍스트
@@ -231,16 +308,54 @@ class CommandParser:
         create_keywords = ["만들어", "추가", "생성", "작성"]
         if any(keyword in text_lower for keyword in create_keywords):
             target_site = None
-            if "tool.cocy.io" in text_lower:
+            # 전체 사이트 이름 또는 한글 단축어 인식
+            if "tool.cocy.io" in text_lower or "툴" in text_lower:
                 target_site = "tool.cocy.io"
-            elif "game.cocy.io" in text_lower:
+            elif "game.cocy.io" in text_lower or "게임" in text_lower:
                 target_site = "game.cocy.io"
+
+            # 앱 이름 추출 시도 (간단한 휴리스틱)
+            import re
+            import subprocess
+            app_name = "new-app"
+            description_text = text
+
+            # 패턴: "사이트에 XXX 만들어줘" → XXX를 추출 (한글 단축어 포함)
+            # 동사 활용형 고려: 만들어/만들, 추가해/추가, 생성해/생성
+            patterns = [
+                r'(?:tool\.cocy\.io|툴|game\.cocy\.io|게임)에\s+(.+?)\s+(?:만들|추가|생성)',
+                r'(.+?)\s+(?:만들|추가|생성)',
+            ]
+
+            for pattern in patterns:
+                match = re.search(pattern, text)
+                if match:
+                    extracted = match.group(1).strip()
+                    description_text = extracted
+                    print(f"[디버그] 추출된 앱 이름: '{extracted}'")
+
+                    # 한글이 포함된 경우 Claude로 영문 변환
+                    has_korean = re.search(r'[가-힣]', extracted)
+                    print(f"[디버그] 한글 포함 여부: {bool(has_korean)}")
+
+                    if has_korean:
+                        app_name = self._translate_to_kebab_case(extracted)
+                        print(f"[디버그] 변환된 앱 이름: '{app_name}'")
+                    else:
+                        # 영문인 경우 kebab-case로 변환
+                        app_name = extracted.replace(' ', '-').lower()
+                        app_name = re.sub(r'[^a-z0-9-]', '', app_name)
+                        app_name = app_name.strip('-')
+                        app_name = re.sub(r'-+', '-', app_name)
+                        print(f"[디버그] kebab-case 변환: '{app_name}'")
+
+                    break
 
             return {
                 "type": "CREATE_APP",
                 "target_site": target_site,
-                "app_name": "new-app",
-                "description": text,
+                "app_name": app_name if app_name and app_name != "new-app" else "new-app",
+                "description": description_text,
                 "requirements": ["기본 기능 구현"]
             }
 

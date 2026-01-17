@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CIDR 서브넷 계산기 - IP 주소와 서브넷 마스크를 계산하는 도구">
+    <title>CIDR 서브넷 계산기 | tool.cocy.io</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌐 CIDR 서브넷 계산기</h1>
+            <p class="subtitle">IP 주소 범위와 서브넷 정보를 계산합니다</p>
+            <button id="theme-toggle" class="theme-toggle" aria-label="다크모드 전환">
+                <span class="theme-icon">🌙</span>
+            </button>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <div class="input-group">
+                    <label for="cidr-input">
+                        CIDR 표기법
+                        <span class="label-hint">(예: 192.168.1.0/24)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="cidr-input"
+                        placeholder="192.168.1.0/24"
+                        aria-describedby="cidr-help"
+                        autocomplete="off"
+                    >
+                    <small id="cidr-help" class="help-text">
+                        IPv4 주소와 프리픽스 길이를 입력하세요 (예: 10.0.0.0/8)
+                    </small>
+                </div>
+
+                <button id="calculate-btn" class="btn btn-primary">
+                    계산하기
+                </button>
+
+                <div id="error-message" class="error-message" role="alert" aria-live="polite"></div>
+            </section>
+
+            <section id="results-section" class="results-section hidden">
+                <h2>계산 결과</h2>
+
+                <div class="result-grid">
+                    <div class="result-card">
+                        <div class="result-label">네트워크 주소</div>
+                        <div class="result-value" id="network-address">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">브로드캐스트 주소</div>
+                        <div class="result-value" id="broadcast-address">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">서브넷 마스크</div>
+                        <div class="result-value" id="subnet-mask">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">와일드카드 마스크</div>
+                        <div class="result-value" id="wildcard-mask">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">사용 가능한 호스트 수</div>
+                        <div class="result-value" id="usable-hosts">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">총 호스트 수</div>
+                        <div class="result-value" id="total-hosts">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">첫 번째 호스트</div>
+                        <div class="result-value" id="first-host">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <div class="result-label">마지막 호스트</div>
+                        <div class="result-value" id="last-host">-</div>
+                    </div>
+
+                    <div class="result-card full-width">
+                        <div class="result-label">IP 범위</div>
+                        <div class="result-value" id="ip-range">-</div>
+                    </div>
+
+                    <div class="result-card full-width">
+                        <div class="result-label">클래스</div>
+                        <div class="result-value" id="ip-class">-</div>
+                    </div>
+
+                    <div class="result-card full-width">
+                        <div class="result-label">프라이빗/퍼블릭</div>
+                        <div class="result-value" id="ip-type">-</div>
+                    </div>
+
+                    <div class="result-card full-width binary-card">
+                        <div class="result-label">이진 표기법</div>
+                        <div class="result-value binary" id="binary-notation">-</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="examples-section">
+                <h3>예제</h3>
+                <div class="examples-grid">
+                    <button class="example-btn" data-cidr="192.168.1.0/24">
+                        192.168.1.0/24 (Class C)
+                    </button>
+                    <button class="example-btn" data-cidr="10.0.0.0/8">
+                        10.0.0.0/8 (Class A)
+                    </button>
+                    <button class="example-btn" data-cidr="172.16.0.0/12">
+                        172.16.0.0/12 (Class B)
+                    </button>
+                    <button class="example-btn" data-cidr="192.168.0.0/16">
+                        192.168.0.0/16
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Made with ❤️ for <a href="https://tool.cocy.io" target="_blank" rel="noopener">tool.cocy.io</a></p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

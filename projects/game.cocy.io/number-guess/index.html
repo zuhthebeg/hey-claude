@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="1부터 100까지 숫자를 맞춰보세요!">
+    <title>숫자 맞추기 게임 | Number Guess</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 숫자 맞추기</h1>
+            <p class="subtitle">1부터 100까지 숫자를 맞춰보세요!</p>
+        </header>
+
+        <main>
+            <div class="game-info">
+                <div class="info-card">
+                    <span class="label">남은 시도</span>
+                    <span class="value" id="attempts">10</span>
+                </div>
+                <div class="info-card">
+                    <span class="label">최고 기록</span>
+                    <span class="value" id="best-score">-</span>
+                </div>
+            </div>
+
+            <div class="game-board">
+                <div class="hint-area">
+                    <p id="hint" class="hint">숫자를 입력하세요</p>
+                </div>
+
+                <div class="input-area">
+                    <input
+                        type="number"
+                        id="guess-input"
+                        min="1"
+                        max="100"
+                        placeholder="1-100"
+                        aria-label="숫자 입력"
+                        autofocus
+                    >
+                    <button id="submit-btn" class="btn-primary" aria-label="제출">확인</button>
+                </div>
+
+                <div class="history-area">
+                    <h3>시도 기록</h3>
+                    <ul id="history" class="history-list"></ul>
+                </div>
+            </div>
+
+            <button id="reset-btn" class="btn-secondary">새 게임</button>
+        </main>
+
+        <footer>
+            <button id="theme-toggle" class="theme-toggle" aria-label="다크모드 전환">
+                <span class="icon-sun">☀️</span>
+                <span class="icon-moon">🌙</span>
+            </button>
+        </footer>
+    </div>
+
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <h2 id="modal-title"></h2>
+            <p id="modal-message"></p>
+            <button id="modal-close" class="btn-primary">새 게임 시작</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
