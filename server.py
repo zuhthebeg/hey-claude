@@ -402,11 +402,12 @@ if __name__ == '__main__':
     # projects/ 폴더 생성
     Path("projects").mkdir(exist_ok=True)
 
-    # 서버 실행
+    # 서버 실행 (use_reloader=False: 코드 변경 시 자동 재시작 방지)
     socketio.run(
         app,
         host='0.0.0.0',
         port=5000,
         debug=True,
+        use_reloader=False,  # main.py 변경 시 재시작 방지 (코드 생성 중단 방지)
         allow_unsafe_werkzeug=True
     )

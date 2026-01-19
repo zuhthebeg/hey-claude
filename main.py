@@ -57,12 +57,18 @@ class Config:
     DEBUG_WAKE_WORD = False  # Wake word 디버그 로그 출력 (문제 있을 때만 True)
 
     # Whisper STT 설정 (GTX 1650 Ti 4GB VRAM 최적화)
-    WHISPER_MODEL = "base"  # base 모델 (~1GB VRAM, 빠르고 정확)
+    WHISPER_MODEL = "small"  # small 모델 (한글 정확도 향상, base보다 정확)
     WHISPER_LANGUAGE = "ko"
     WHISPER_DEVICE = "cpu"  # GPU 가속 (GTX 1650 Ti) - cuBLAS 이슈로 임시 CPU
     WHISPER_COMPUTE_TYPE = "int8"  # GPU 최적화 (FP16) - CPU용 int8
     WHISPER_VAD_FILTER = True  # VAD 필터 활성화 (노이즈 제거)
-    WHISPER_BEAM_SIZE = 5  # 빔 서치 크기 (GPU에서 5면 충분히 빠르고 정확)
+    WHISPER_BEAM_SIZE = 5  # 빔 서치 크기
+    WHISPER_BEST_OF = 3  # 여러 후보 중 최선 선택 (정확도 향상)
+    WHISPER_TEMPERATURE = 0.0  # 결정적 출력 (hallucination 방지)
+
+    # 대화 메모리 설정
+    MEMORY_MAX_TURNS = 5  # 최근 N개 대화 기억
+    MEMORY_ENABLED = True  # 메모리 기능 활성화
 
     # TTS 설정
     TTS_ENGINE = "edge"  # "supertonic" (GPU 가속), "edge" (온라인), "auto" (자동 선택)
@@ -157,24 +163,51 @@ class AudioManager:
             self.is_playing = False
 
     def play_beep(self):
-        """간단한 비프음 재생 (활성화 사운드 대체)"""
+        """활성화 알림 비프음 재생 (딩동 효과)"""
         self.is_playing = True
         try:
-            # 800Hz 비프음 0.2초
-            duration = 0.2
-            frequency = 800
-            t = np.linspace(0, duration, int(self.config.SAMPLE_RATE * duration))
-            wave = np.sin(2 * np.pi * frequency * t) * 0.3
+            # 두 번 비프음 (딩-동 느낌으로 더 눈에 띄게)
 
-            # 페이드 인/아웃
-            fade_samples = int(0.05 * self.config.SAMPLE_RATE)
-            wave[:fade_samples] *= np.linspace(0, 1, fade_samples)
-            wave[-fade_samples:] *= np.linspace(1, 0, fade_samples)
+            # 첫 번째 비프 (높은 음, 딩)
+            duration1 = 0.15
+            freq1 = 880  # A5
+            t1 = np.linspace(0, duration1, int(self.config.SAMPLE_RATE * duration1))
+            beep1 = np.sin(2 * np.pi * freq1 * t1) * 0.6  # 볼륨 높임
+
+            # 짧은 간격
+            gap = np.zeros(int(self.config.SAMPLE_RATE * 0.05))
+
+            # 두 번째 비프 (더 높은 음, 동)
+            duration2 = 0.2
+            freq2 = 1100  # ~C#6
+            t2 = np.linspace(0, duration2, int(self.config.SAMPLE_RATE * duration2))
+            beep2 = np.sin(2 * np.pi * freq2 * t2) * 0.6
+
+            # 페이드 인/아웃 적용
+            fade1 = int(0.02 * self.config.SAMPLE_RATE)
+            fade2 = int(0.03 * self.config.SAMPLE_RATE)
+            beep1[:fade1] *= np.linspace(0, 1, fade1)
+            beep1[-fade1:] *= np.linspace(1, 0, fade1)
+            beep2[:fade2] *= np.linspace(0, 1, fade2)
+            beep2[-fade2:] *= np.linspace(1, 0, fade2)
+
+            # 합치기
+            wave = np.concatenate([beep1, gap, beep2])
 
             sd.play(wave, self.config.SAMPLE_RATE)
             sd.wait()
+
+            print("[*] 비프!")  # 콘솔에도 표시
+
         except Exception as e:
             print(f"[경고] 비프음 재생 오류: {e}")
+            # 폴백: 시스템 비프
+            try:
+                import winsound
+                winsound.Beep(880, 150)
+                winsound.Beep(1100, 200)
+            except:
+                pass
         finally:
             self.is_playing = False
 
@@ -338,27 +371,34 @@ class SpeechToText:
             # int16 -> float32 변환
             audio_float = audio_data.astype(np.float32) / 32768.0
 
-            # 한국어 컨텍스트 힌트 (자주 사용되는 단어들)
-            initial_prompt = "안녕하세요. 날씨, 주식, 뉴스, 카카오뱅크, 삼성전자, 코나아이, 성남시, AI, 프로그래밍, 기온, 현재, 시간, 알려줘"
+            # 한국어 컨텍스트 힌트 (자주 사용되는 단어와 문장 패턴)
+            initial_prompt = """안녕하세요. 오늘 날씨 어때요? 현재 시간 알려줘.
+            주식 시세, 삼성전자, 카카오, 네이버, 코나아이, LG에너지솔루션.
+            tool.cocy.io, game.cocy.io에 앱 만들어줘.
+            타이머, 스톱워치, 계산기, 메모장, 할일 목록, QR코드, 테트리스.
+            오늘 뉴스, 일정, 알람, 미리 알림, 검색해줘.
+            프로그래밍, 코딩, 파이썬, 자바스크립트, 리액트.
+            성남시, 분당구, 서울, 강남, 판교."""
 
             # Whisper로 변환 (정확도 최대화 설정)
             segments, info = self.model.transcribe(
                 audio_float,
                 language=self.config.WHISPER_LANGUAGE,
-                beam_size=self.config.WHISPER_BEAM_SIZE,  # Config에서 읽기
-                best_of=5,  # 여러 후보 중 최선 선택
-                temperature=0.0,  # 결정론적 결과 (더 일관성 있음)
+                beam_size=self.config.WHISPER_BEAM_SIZE,
+                best_of=self.config.WHISPER_BEST_OF,  # 여러 후보 중 최선 선택
+                temperature=self.config.WHISPER_TEMPERATURE,  # 결정론적 결과
                 initial_prompt=initial_prompt,  # 한국어 컨텍스트 힌트
-                vad_filter=self.config.WHISPER_VAD_FILTER,  # Config에서 읽기
+                vad_filter=self.config.WHISPER_VAD_FILTER,
                 vad_parameters={
-                    "threshold": 0.35,  # 0.4 → 0.35 (더 민감하게)
-                    "min_speech_duration_ms": 150,  # 200 → 150 (짧은 발화도 인식)
-                    "max_speech_duration_s": float('inf')  # 긴 발화도 모두 인식
+                    "threshold": 0.3,  # 더 민감하게 (0.35 → 0.3)
+                    "min_speech_duration_ms": 100,  # 짧은 발화도 인식 (150 → 100)
+                    "max_speech_duration_s": float('inf'),
+                    "speech_pad_ms": 200  # 발화 전후 여유 (끊김 방지)
                 },
-                condition_on_previous_text=False,  # 이전 텍스트 영향 제거
-                compression_ratio_threshold=2.4,  # 반복 패턴 감지 (기본값)
-                log_prob_threshold=-1.0,  # 낮은 확률 세그먼트 필터링
-                no_speech_threshold=0.6  # 무음 감지 임계값
+                condition_on_previous_text=False,  # hallucination 방지
+                compression_ratio_threshold=2.4,
+                log_prob_threshold=-1.0,
+                no_speech_threshold=0.5  # 무음 감지 더 관대하게 (0.6 → 0.5)
             )
 
             # 모든 세그먼트를 합쳐서 텍스트 생성
@@ -409,12 +449,45 @@ class ConversationLogger:
 
 
 class ClaudeInterface:
-    """Claude CLI 인터페이스 클래스"""
+    """Claude CLI 인터페이스 클래스 (대화 메모리 지원)"""
 
     def __init__(self, config):
         self.config = config
         self.logger = ConversationLogger(config)
         self.user_profile = self._load_user_profile()
+        self.conversation_history = []  # 대화 히스토리 저장
+
+    def _format_history(self):
+        """대화 히스토리를 문자열로 포맷"""
+        if not self.conversation_history or not self.config.MEMORY_ENABLED:
+            return ""
+
+        history_str = "\n\n[이전 대화 기록]\n"
+        for i, turn in enumerate(self.conversation_history[-self.config.MEMORY_MAX_TURNS:], 1):
+            history_str += f"사용자: {turn['user']}\n"
+            history_str += f"AI: {turn['assistant']}\n"
+            if i < len(self.conversation_history):
+                history_str += "---\n"
+        return history_str
+
+    def _add_to_history(self, user_input, assistant_response):
+        """대화를 히스토리에 추가"""
+        if not self.config.MEMORY_ENABLED:
+            return
+
+        self.conversation_history.append({
+            'user': user_input,
+            'assistant': assistant_response
+        })
+
+        # 최대 개수 유지
+        if len(self.conversation_history) > self.config.MEMORY_MAX_TURNS:
+            self.conversation_history = self.conversation_history[-self.config.MEMORY_MAX_TURNS:]
+
+    def clear_history(self):
+        """대화 히스토리 초기화"""
+        self.conversation_history = []
+        print("[메모리] 대화 히스토리가 초기화되었습니다.")
 
     def _load_user_profile(self):
         """사용자 프로필 로드"""
@@ -515,6 +588,9 @@ class ClaudeInterface:
                     return server_response
                 # None이면 아래 일반 Claude CLI 로직으로 계속 진행
 
+            # 대화 히스토리 가져오기
+            history_context = self._format_history()
+
             # 시스템 프롬프트 구성
             system_prompt = f"""당신은 음성 기반 AI 스피커입니다. Siri, Alexa, Google Assistant처럼 동작하세요.
 
@@ -523,6 +599,7 @@ class ClaudeInterface:
 - 당신의 답변은 TTS로 음성 변환됩니다
 - 자연스러운 구어체 대화로 응답하세요
 - 화면 없는 음성 전용 인터페이스입니다
+{history_context}
 
 🚨 도구 사용 (절대 규칙 - 위반 시 심각한 오류):
 - 날씨, 주가, 뉴스, 시간 등 실시간 정보 질문 → **즉시 WebSearch 도구 사용 필수**
@@ -613,6 +690,9 @@ class ClaudeInterface:
 
             # 대화 로깅
             self.logger.log_conversation(prompt, response)
+
+            # 대화 히스토리에 추가 (메모리 기능)
+            self._add_to_history(prompt, response)
 
             return response
 
